@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maybank Branch Specification Analysis</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.1.3/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --maybank-orange: #FF6B35;
+            --maybank-dark-orange: #E55A2B;
+            --maybank-light-orange: #FFE5DB;
+            --text-dark: #2C3E50;
+            --text-light: #6C757D;
+            --bg-light: #F8F9FA;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            line-height: 1.6;
+        }
+
+        .navbar {
+            background: linear-gradient(135deg, var(--maybank-orange) 0%, var(--maybank-dark-orange) 100%);
+            box-shadow: 0 2px 20px rgba(255, 107, 53, 0.3);
+            padding: 1rem 0;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: white !important;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navbar-brand i {
+            font-size: 1.8rem;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+        }
+
+        .dashboard-header h1 {
+            color: var(--maybank-orange);
+            font-weight: 700;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .dashboard-header p {
+            color: var(--text-light);
+            font-size: 1.1rem;
+        }
+
+        .tab-container {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.1);
+        }
+
+        .nav-tabs {
+            border-bottom: none;
+            background: var(--maybank-light-orange);
+            padding: 0;
+        }
+
+        .nav-tabs .nav-link {
+            border: none;
+            color: var(--text-dark);
+            font-weight: 600;
+            font-size: 1.1rem;
+            padding: 1.2rem 2rem;
+            margin: 0;
+            border-radius: 0;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-tabs .nav-link:hover {
+            background: rgba(255, 107, 53, 0.1);
+        }
+
+        .nav-tabs .nav-link.active {
+            background: var(--maybank-orange);
+            color: white;
+        }
+
+        .nav-tabs .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 10px solid transparent;
+            border-right: 10px solid transparent;
+            border-bottom: 10px solid white;
+        }
+
+        .tab-content {
+            background: white;
+            min-height: 600px;
+        }
+
+        .tab-pane {
+            padding: 2rem;
+        }
+
+        .map-container {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+            height: 600px;
+            margin-bottom: 2rem;
+        }
+
+        .controls-panel {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+
+        .branch-selector {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .branch-selector label {
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0;
+        }
+
+        .form-select {
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            min-width: 250px;
+        }
+
+        .form-select:focus {
+            border-color: var(--maybank-orange);
+            box-shadow: 0 0 0 0.2rem rgba(255, 107, 53, 0.25);
+        }
+
+        .btn-analyze {
+            background: linear-gradient(135deg, var(--maybank-orange) 0%, var(--maybank-dark-orange) 100%);
+            border: none;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-analyze:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 107, 53, 0.4);
+            color: white;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .stat-card i {
+            font-size: 2.5rem;
+            color: var(--maybank-orange);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card h3 {
+            color: var(--text-dark);
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-card p {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin: 0;
+        }
+
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            border-radius: 10px;
+        }
+
+        .loading-spinner {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--maybank-light-orange);
+            border-top: 4px solid var(--maybank-orange);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .insights-panel {
+            background: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+            margin-top: 2rem;
+        }
+
+        .insights-panel h4 {
+            color: var(--maybank-orange);
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .insight-item {
+            background: var(--bg-light);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--maybank-orange);
+        }
+
+        .distance-info {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+            margin-top: 2rem;
+        }
+
+        .distance-info h5 {
+            color: var(--maybank-orange);
+            font-weight: 700;
+            margin-bottom: 1rem;
+        }
+
+        .distance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .distance-item:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 1rem;
+            }
+            
+            .dashboard-header h1 {
+                font-size: 2rem;
+            }
+            
+            .branch-selector {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .form-select {
+                min-width: auto;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container-fluid">
+            <span class="navbar-brand">
+                <i class="fas fa-chart-line"></i>
+                Maybank Branch Analysis Dashboard
+            </span>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <div class="dashboard-header">
+            <h1><i class="fas fa-building"></i> Branch Specification Analysis</h1>
+            <p>Comprehensive analysis of Maybank branch locations and surrounding points of interest</p>
+        </div>
+
+        <div class="tab-container">
+            <ul class="nav nav-tabs" id="dashboardTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">
+                        <i class="fas fa-map"></i> Branch Overview
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="detail-tab" data-bs-toggle="tab" data-bs-target="#detail" type="button" role="tab">
+                        <i class="fas fa-search-location"></i> Branch Analysis
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="dashboardTabContent">
+                <!-- Overview Tab -->
+                <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                    <div class="map-container" id="overview-map-container">
+                        <div class="loading-overlay">
+                            <div class="loading-spinner">
+                                <div class="spinner"></div>
+                                <p>Loading branch overview...</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="distance-info" id="distance-info" style="display: none;">
+                        <h5><i class="fas fa-route"></i> Branch Distance Analysis</h5>
+                        <div id="distance-content"></div>
+                    </div>
+                </div>
+
+                <!-- Detail Tab -->
+                <div class="tab-pane fade" id="detail" role="tabpanel">
+                    <div class="controls-panel">
+                        <div class="branch-selector">
+                            <label for="branchSelect"><i class="fas fa-building"></i> Select Branch:</label>
+                            <select class="form-select" id="branchSelect">
+                                <option value="">Choose a branch...</option>
+                                {% for branch in branches %}
+                                <option value="{{ branch }}">{{ branch }}</option>
+                                {% endfor %}
+                            </select>
+                            <button class="btn btn-analyze" id="analyzeBtn">
+                                <i class="fas fa-chart-bar"></i> Analyze
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="map-container" id="detail-map-container" style="display: none;">
+                        <div class="loading-overlay" id="detail-loading">
+                            <div class="loading-spinner">
+                                <div class="spinner"></div>
+                                <p>Analyzing branch location...</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid" id="poi-stats" style="display: none;"></div>
+
+                    <div class="insights-panel" id="insights-panel" style="display: none;">
+                        <h4><i class="fas fa-lightbulb"></i> Key Insights</h4>
+                        <div id="insights-content"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.1.3/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Global variables
+        let currentBranchData = null;
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            loadOverviewMap();
+            
+            // Event listeners
+            document.getElementById('analyzeBtn').addEventListener('click', analyzeBranch);
+            document.getElementById('branchSelect').addEventListener('change', function() {
+                if (this.value) {
+                    document.getElementById('analyzeBtn').style.display = 'flex';
+                } else {
+                    document.getElementById('analyzeBtn').style.display = 'none';
+                }
+            });
+        });
+
+        // Load overview map
+        async function loadOverviewMap() {
+            try {
+                const response = await fetch('/api/overview-map');
+                const data = await response.json();
+                
+                document.getElementById('overview-map-container').innerHTML = data.map_html;
+                
+                // Display distance information
+                displayDistanceInfo(data.branch_distances);
+                
+            } catch (error) {
+                console.error('Error loading overview map:', error);
+                document.getElementById('overview-map-container').innerHTML = 
+                    '<div class="alert alert-danger">Error loading map. Please try again.</div>';
+            }
+        }
+
+        // Display distance information
+        function displayDistanceInfo(branchDistances) {
+            const distanceInfo = document.getElementById('distance-info');
+            const distanceContent = document.getElementById('distance-content');
+            
+            let html = '';
+            
+            Object.keys(branchDistances).forEach(branchName => {
+                const nearest = branchDistances[branchName].nearest[0];
+                if (nearest) {
+                    html += `
+                        <div class="distance-item">
+                            <div>
+                                <strong>${branchName}</strong>
+                                <br><small class="text-muted">Nearest to: ${nearest.branch}</small>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-primary">${Math.round(nearest.distance)}m</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            
+            distanceContent.innerHTML = html;
+            distanceInfo.style.display = 'block';
+        }
+
+        // Analyze specific branch
+        async function analyzeBranch() {
+            const branchSelect = document.getElementById('branchSelect');
+            const selectedBranch = branchSelect.value;
+            
+            if (!selectedBranch) {
+                alert('Please select a branch first');
+                return;
+            }
+            
+            // Show loading
+            const mapContainer = document.getElementById('detail-map-container');
+            const loading = document.getElementById('detail-loading');
+            
+            mapContainer.style.display = 'block';
+            loading.style.display = 'flex';
+            
+            try {
+                const response = await fetch(`/api/branch-detail/${encodeURIComponent(selectedBranch)}`);
+                const data = await response.json();
+                
+                // Hide loading and show map
+                loading.style.display = 'none';
+                mapContainer.innerHTML = data.map_html;
+                
+                // Display POI statistics
+                displayPOIStats(data.poi_stats);
+                
+                // Generate insights
+                generateInsights(selectedBranch, data.poi_stats);
+                
+                currentBranchData = data;
+                
+            } catch (error) {
+                console.error('Error loading branch detail:', error);
+                loading.style.display = 'none';
+                mapContainer.innerHTML = '<div class="alert alert-danger">Error loading branch analysis. Please try again.</div>';
+            }
+        }
+
+        // Display POI statistics
+        function displayPOIStats(poiStats) {
+            const statsGrid = document.getElementById('poi-stats');
+            
+            const stats = [
+                { icon: 'fas fa-map-marker-alt', label: 'Total POIs', value: poiStats.total_poi, color: '#FF6B35' },
+                { icon: 'fas fa-university', label: 'Competitor Banks', value: poiStats.banks, color: '#dc3545' },
+                { icon: 'fas fa-shopping-cart', label: 'Shopping', value: poiStats.shops, color: '#28a745' },
+                { icon: 'fas fa-building', label: 'Offices', value: poiStats.offices, color: '#17a2b8' },
+                { icon: 'fas fa-hospital', label: 'Healthcare', value: poiStats.healthcare, color: '#ffc107' },
+                { icon: 'fas fa-graduation-cap', label: 'Education', value: poiStats.education, color: '#6f42c1' },
+                { icon: 'fas fa-bus', label: 'Transport', value: poiStats.transport, color: '#fd7e14' }
+            ];
+            
+            let html = '';
+            stats.forEach(stat => {
+                html += `
+                    <div class="stat-card">
+                        <i class="${stat.icon}" style="color: ${stat.color};"></i>
+                        <h3>${stat.value}</h3>
+                        <p>${stat.label}</p>
+                    </div>
+                `;
+            });
+            
+            statsGrid.innerHTML = html;
+            statsGrid.style.display = 'grid';
+        }
+
+        // Generate insights based on POI data
+        function generateInsights(branchName, poiStats) {
+            const insightsPanel = document.getElementById('insights-panel');
+            const insightsContent = document.getElementById('insights-content');
+            
+            let insights = [];
+            
+            // Competition analysis
+            if (poiStats.banks > 0) {
+                insights.push({
+                    type: 'warning',
+                    title: 'High Competition Zone',
+                    content: `Found ${poiStats.banks} competitor banks within 2km radius. Consider enhanced service differentiation.`
+                });
+            } else {
+                insights.push({
+                    type: 'success',
+                    title: 'Low Competition Area',
+                    content: 'No competitor banks detected in the immediate vicinity. Good market positioning opportunity.'
+                });
+            }
+            
+            // Commercial activity analysis
+            const commercialScore = poiStats.shops + poiStats.offices;
+            if (commercialScore > 15) {
+                insights.push({
+                    type: 'info',
+                    title: 'High Commercial Activity',
+                    content: `Strong commercial presence with ${commercialScore} business establishments. Ideal for corporate banking services.`
+                });
+            } else if (commercialScore < 5) {
+                insights.push({
+                    type: 'warning',
+                    title: 'Limited Commercial Activity',
+                    content: 'Lower commercial density detected. Consider focusing on retail banking services.'
+                });
+            }
+            
+            // Transportation accessibility
+            if (poiStats.transport > 5) {
+                insights.push({
+                    type: 'success',
+                    title: 'Excellent Accessibility',
+                    content: `High public transport connectivity with ${poiStats.transport} transport nodes. Easy customer access.`
+                });
+            } else if (poiStats.transport < 3) {
+                insights.push({
+                    type: 'warning',
+                    title: 'Limited Public Transport',
+                    content: 'Consider improving signage or exploring alternative access solutions.'
+                });
+            }
+            
+            // Service recommendations
+            const totalPOI = poiStats.total_poi;
+            if (totalPOI > 50) {
+                insights.push({
+                    type: 'info',
+                    title: 'Full Service Recommendation',
+                    content: `High activity area with ${totalPOI} POIs. Suitable for comprehensive banking services including wealth management.`
+                });
+            } else if (totalPOI < 20) {
+                insights.push({
+                    type: 'warning',
+                    title: 'Consider Service Optimization',
+                    content: 'Lower activity density. Evaluate potential for service consolidation or specialized focus.'
+                });
+            }
+            
+            // Healthcare and education proximity
+            const publicServices = poiStats.healthcare + poiStats.education;
+            if (publicServices > 8) {
+                insights.push({
+                    type: 'success',
+                    title: 'Community Hub Location',
+                    content: `Strong public service presence (${publicServices} facilities). Excellent for community banking initiatives.`
+                });
+            }
+            
+            let html = '';
+            insights.forEach(insight => {
+                const iconClass = insight.type === 'success' ? 'fas fa-check-circle' : 
+                                insight.type === 'warning' ? 'fas fa-exclamation-triangle' : 'fas fa-info-circle';
+                const colorClass = insight.type === 'success' ? 'text-success' : 
+                                 insight.type === 'warning' ? 'text-warning' : 'text-info';
+                
+                html += `
+                    <div class="insight-item">
+                        <h6 class="${colorClass}"><i class="${iconClass}"></i> ${insight.title}</h6>
+                        <p class="mb-0">${insight.content}</p>
+                    </div>
+                `;
+            });
+            
+            insightsContent.innerHTML = html;
+            insightsPanel.style.display = 'block';
+        }
+
+        // Tab switching functionality
+        document.addEventListener('shown.bs.tab', function (e) {
+            if (e.target.id === 'overview-tab') {
+                // Refresh overview map if needed
+                setTimeout(() => {
+                    window.dispatchEvent(new Event('resize'));
+                }, 100);
+            }
+        });
+        // Sorting branch distances
+        function displayDistanceInfo(branchDistances) {
+            const distanceInfo = document.getElementById('distance-info');
+            const distanceContent = document.getElementById('distance-content');
+            
+            // Flatten and sort distances
+            let sortedDistances = [];
+            Object.keys(branchDistances).forEach(branchName => {
+                const nearest = branchDistances[branchName].nearest[0];
+                if (nearest) {
+                    sortedDistances.push({
+                        sourceBranch: branchName,
+                        targetBranch: nearest.branch,
+                        distance: nearest.distance
+                    });
+                }
+            });
+            
+            // Sort by distance (lowest to highest)
+            sortedDistances.sort((a, b) => a.distance - b.distance);
+            
+            let html = '';
+            sortedDistances.forEach(item => {
+                html += `
+                    <div class="distance-item">
+                        <div>
+                            <strong>${item.sourceBranch}</strong>
+                            <br><small class="text-muted">Nearest to: ${item.targetBranch}</small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-primary">${Math.round(item.distance)}m</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            distanceContent.innerHTML = html;
+            distanceInfo.style.display = 'block';
+        }
+
+        // Modal for POI Details
+        function createPOIDetailsModal() {
+            const modalHtml = `
+            <div class="modal fade" id="poiDetailsModal" tabindex="-1">
+                <div class="modal-dialog modal-xl">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="poiDetailsModalTitle"></h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="table-responsive">
+                                <table class="table table-striped" id="poiDetailsTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Name</th>
+                                            <th>Category</th>
+                                            <th>Distance</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="poiDetailsTableBody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+
+        // Fetch and display POI details
+        async function showPOIDetails(category) {
+            if (!currentBranchData) {
+                console.error('No branch data available');
+                return;
+            }
+
+            const modalTitle = document.getElementById('poiDetailsModalTitle');
+            const tableBody = document.getElementById('poiDetailsTableBody');
+            
+            try {
+                const response = await fetch(`/api/poi-details/${encodeURIComponent(currentBranchData.branch_name)}/${category}`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                modalTitle.textContent = `${category.replace('_', ' ').toUpperCase()} Details - ${data.branch_name}`;
+                
+                if (data.pois.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="text-center">No POIs found in this category</td>
+                        </tr>
+                    `;
+                } else {
+                    let tableHtml = '';
+                    data.pois.forEach(poi => {
+                        tableHtml += `
+                            <tr>
+                                <td>${poi.name}</td>
+                                <td>${poi.category}</td>
+                                <td>${poi.distance}m</td>
+                                
+                            </tr>
+                        `;
+                    });
+                    
+                    tableBody.innerHTML = tableHtml;
+                }
+                
+                // Show modal using Bootstrap
+                const poiDetailsModal = new bootstrap.Modal(document.getElementById('poiDetailsModal'));
+                poiDetailsModal.show();
+                
+            } catch (error) {
+                console.error('Error fetching POI details:', error);
+                alert(`Failed to load POI details: ${error.message}`);
+            }
+        }
+
+        // Modify displayPOIStats to add click event
+        function displayPOIStats(poiStats) {
+            const statsGrid = document.getElementById('poi-stats');
+            
+            const stats = [
+                { key: 'total_poi', icon: 'fas fa-map-marker-alt', label: 'Total POIs', color: '#FF6B35' },
+                { key: 'banks', icon: 'fas fa-university', label: 'Competitor Banks', color: '#dc3545' },
+                { key: 'shopping', icon: 'fas fa-shopping-cart', label: 'Shopping', color: '#28a745' },
+                { key: 'business_office', icon: 'fas fa-building', label: 'Offices', color: '#17a2b8' },
+                { key: 'healthcare', icon: 'fas fa-hospital', label: 'Healthcare', color: '#ffc107' },
+                { key: 'education', icon: 'fas fa-graduation-cap', label: 'Education', color: '#6f42c1' },
+                { key: 'transportation', icon: 'fas fa-bus', label: 'Transport', color: '#fd7e14' }
+            ];
+            
+            let html = '';
+            stats.forEach(stat => {
+                html += `
+                    <div class="stat-card" data-category="${stat.key}" onclick="showPOIDetails('${stat.key}')">
+                        <i class="${stat.icon}" style="color: ${stat.color};"></i>
+                        <h3>${poiStats[stat.key] || 0}</h3>
+                        <p>${stat.label}</p>
+                    </div>
+                `;
+            });
+            
+            statsGrid.innerHTML = html;
+            statsGrid.style.display = 'grid';
+        }
+
+        // Initialize modal on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            createPOIDetailsModal();
+        });
+    </script>
+</body>
+</html>

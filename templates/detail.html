@@ -1,0 +1,329 @@
+<div class="detail-content">
+    <div class="section-header mb-4">
+        <h4><i class="fas fa-search-location"></i> Branch Detail Analysis</h4>
+        <p class="text-muted">Detailed analysis of specific branch with surrounding points of interest</p>
+    </div>
+    
+    <!-- Branch Selector -->
+    <div class="branch-selector">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <label for="branch-selector" class="form-label">
+                    <i class="fas fa-building"></i> Select Branch for Analysis
+                </label>
+                <select class="form-select" id="branch-selector">
+                    <option value="">Choose a branch...</option>
+                    {% for branch in branches %}
+                    <option value="{{ branch }}">{{ branch }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <button class="btn btn-analyze" onclick="analyzeBranch()" id="analyze-btn" disabled>
+                    <i class="fas fa-search"></i> Analyze Branch
+                </button>
+                <button class="btn btn-outline-secondary ms-2" onclick="clearAnalysis()" id="clear-btn" style="display: none;">
+                    <i class="fas fa-eraser"></i> Clear
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Branch Analysis Results -->
+    <div id="branch-analysis-container" style="display: none;">
+        <!-- Map Container -->
+        <div class="map-container mb-4" id="detail-map-container">
+            <div class="loading-overlay">
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>Loading branch details...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- POI Statistics -->
+        <div class="row" id="poi-stats-container">
+            <!-- POI stats will be inserted here -->
+        </div>
+        
+        <!-- Additional Information -->
+        <div class="row mt-4">
+            <div class="col-lg-6">
+                <div class="info-card">
+                    <div class="info-header">
+                        <h5><i class="fas fa-info-circle"></i> Branch Information</h5>
+                    </div>
+                    <div class="info-content" id="branch-info">
+                        <p class="text-muted">Select a branch to view detailed information</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="info-card">
+                    <div class="info-header">
+                        <h5><i class="fas fa-chart-pie"></i> Area Analysis</h5>
+                    </div>
+                    <div class="info-content" id="area-analysis">
+                        <p class="text-muted">Analysis will appear after branch selection</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Competitor Analysis -->
+        <div class="competitor-section mt-4" id="competitor-section" style="display: none;">
+            <div class="section-header">
+                <h5><i class="fas fa-university"></i> Competitor Banks Analysis</h5>
+                <p class="text-muted">Banks within 2km radius of selected branch</p>
+            </div>
+            <div id="competitor-content">
+                <!-- Competitor data will be inserted here -->
+            </div>
+        </div>
+        
+        <!-- Recommendations -->
+        <div class="recommendations-section mt-4" id="recommendations-section" style="display: none;">
+            <div class="section-header">
+                <h5><i class="fas fa-lightbulb"></i> Service Recommendations</h5>
+                <p class="text-muted">Suggested services based on surrounding POI analysis</p>
+            </div>
+            <div id="recommendations-content">
+                <!-- Recommendations will be inserted here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Analysis Guide -->
+    <div class="feature-highlight" id="analysis-guide">
+        <h5><i class="fas fa-question-circle"></i> How to Use Branch Detail Analysis</h5>
+        <div class="row">
+            <div class="col-md-6">
+                <ul class="feature-list">
+                    <li>Select a branch from the dropdown menu</li>
+                    <li>Click "Analyze Branch" to load detailed information</li>
+                    <li>View the interactive map with 2km radius</li>
+                    <li>Click on POI statistics for detailed breakdowns</li>
+                </ul>
+            </div>
+            <div class="col-md-6">
+                <ul class="feature-list">
+                    <li>Explore competitor bank locations</li>
+                    <li>Review service recommendations</li>
+                    <li>Export POI data for further analysis</li>
+                    <li>Compare different branches by switching selection</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.detail-content {
+    position: relative;
+}
+
+.branch-selector {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+    margin-bottom: 25px;
+    border: 1px solid #e9ecef;
+}
+
+.branch-selector .form-label {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 10px;
+}
+
+.map-container {
+    position: relative;
+    min-height: 500px;
+    background: white;
+    border-radius: 15px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+    border: 1px solid #e9ecef;
+}
+
+.poi-stat-card {
+    background: white;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e9ecef;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.poi-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
+    border-color: #FF6B35;
+}
+
+.poi-stat-number {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #FF6B35;
+    display: block;
+    text-align: center;
+}
+
+.poi-stat-label {
+    color: #6c757d;
+    font-size: 0.9rem;
+    text-align: center;
+    margin-top: 8px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.poi-stat-icon {
+    font-size: 1.5rem;
+    color: #FF6B35;
+    margin-bottom: 10px;
+    text-align: center;
+    display: block;
+}
+
+.info-card {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e9ecef;
+    height: 100%;
+}
+
+.info-header {
+    border-bottom: 2px solid #f8f9fa;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}
+
+.info-header h5 {
+    margin: 0;
+    color: #495057;
+    font-weight: 600;
+}
+
+.info-content {
+    color: #6c757d;
+    line-height: 1.6;
+}
+
+.competitor-section, .recommendations-section {
+    background: white;
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08);
+    border: 1px solid #e9ecef;
+}
+
+.section-header {
+    border-bottom: 2px solid #f8f9fa;
+    padding-bottom: 15px;
+    margin-bottom: 20px;
+}
+
+.section-header h5 {
+    margin: 0;
+    color: #495057;
+    font-weight: 600;
+}
+
+.section-header p {
+    margin: 5px 0 0 0;
+    font-size: 0.9rem;
+}
+
+.competitor-item {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 10px;
+    border-left: 4px solid #dc3545;
+}
+
+.competitor-name {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 5px;
+}
+
+.competitor-distance {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.recommendation-item {
+    background: #f8f9fa;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 10px;
+    border-left: 4px solid #28a745;
+}
+
+.recommendation-title {
+    font-weight: 600;
+    color: #495057;
+    margin-bottom: 5px;
+}
+
+.recommendation-desc {
+    color: #6c757d;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.analysis-metric {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #f1f3f4;
+}
+
+.analysis-metric:last-child {
+    border-bottom: none;
+}
+
+.metric-label {
+    color: #6c757d;
+    font-size: 0.9rem;
+}
+
+.metric-value {
+    font-weight: 600;
+    color: #495057;
+}
+
+.btn-analyze:disabled {
+    background: #e9ecef;
+    color: #6c757d;
+    cursor: not-allowed;
+}
+
+.btn-analyze:disabled:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+@media (max-width: 768px) {
+    .branch-selector .row {
+        text-align: center;
+    }
+    
+    .branch-selector .col-md-6 {
+        margin-bottom: 15px;
+    }
+    
+    .poi-stat-card {
+        margin-bottom: 15px;
+    }
+}
+</style>
